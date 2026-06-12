@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📚 知识库</title>
+    <style>
+        /* 基于 Notion + Outline 设计风格 */
+        :root {
+            --bg: #f7f6f3;
+            --bg-card: #ffffff;
+            --bg-sidebar: #fbfbfa;
+            --primary: #2383e2;
+            --primary-hover: #1b6ec2;
+            --text: #37352f;
+            --text-light: #787774;
+            --text-lighter: #b4b4b0;
+            --border: #e9e9e7;
+            --border-light: #f1f1ef;
+            --shadow: 0 1px 3px rgba(0,0,0,0.08);
+            --shadow-lg: 0 4px 12px rgba(0,0,0,0.12);
+            --radius: 6px;
+            --radius-lg: 12px;
+            --transition: all 0.2s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* 侧边栏 - Notion 风格 */
+        .sidebar {
+            width: 260px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+            transition: transform 0.3s;
+        }
+
+        .sidebar-header {
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .sidebar-logo {
+            width: 24px;
+            height: 24px;
+            background: var(--primary);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .sidebar-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .nav-section {
+            margin-bottom: 16px;
+        }
+
+        .nav-section-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--text-lighter);
+            padding: 4px 8px;
+            margin-bottom: 2px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 14px;
+            color: var(--text-light);
+        }
+
+        .nav-item:hover {
+            background: rgba(55, 53, 47, 0.08);
+            color: var(--text);
+        }
+
+        .nav-item.active {
+            background: rgba(35, 131, 226, 0.1);
+            color: var(--primary);
+        }
+
+        .nav-item .icon {
+            font-size: 18px;
+            width: 22px;
+            text-align: center;
+        }
+
+        .nav-item .count {
+            margin-left: auto;
+            font-size: 12px;
+            color: var(--text-lighter);
+        }
+
+        /* 主内容区 */
+        .main {
+            flex: 1;
+            margin-left: 260px;
+            min-height: 100vh;
+        }
+
+        /* 顶部栏 - Outline 风格 */
+        .topbar {
+            position: sticky;
+            top: 0;
+            background: rgba(247, 246, 243, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            z-index: 50;
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            color: var(--text-light);
+        }
+
+        .breadcrumb a {
+            color: var(--text-light);
+            text-decoration: none;
+        }
+
+        .breadcrumb a:hover {
+            color: var(--text);
+        }
+
+        .breadcrumb .separator {
+            color: var(--text-lighter);
+        }
+
+        .topbar-actions {
+            margin-left: auto;
+            display: flex;
+            gap: 8px;
+        }
+
+        /* 搜索框 */
+        .search-box {
+            position: relative;
+            width: 240px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 7px 12px 7px 32px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 13px;
+            background: var(--bg-card);
+            transition: var(--transition);
+            outline: none;
+        }
+
+        .search-box input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(35, 131, 226, 0.2);
+        }
+
+        .search-box .icon {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-lighter);
+            font-size: 14px;
+        }
+
+        /* 按钮 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: var(--radius);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            outline: none;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-light);
+        }
+
+        .btn-ghost:hover {
+            background: rgba(55, 53, 47, 0.08);
+            color: var(--text);
+        }
+
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            transition: var(--transition);
+            color: var(--text-light);
+        }
+
+        .btn-icon:hover {
+            background: rgba(55, 53, 47, 0.08);
+            color: var(--text);
+        }
+
+        /* 内容区域 */
+        .content {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 32px 48px;
+        }
+
+        /* 页面标题 */
+        .page-header {
+            margin-bottom: 32px;
+        }
+
+        .page-header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+
+        .page-header p {
+            font-size: 15px;
+            color: var(--text-light);
+        }
+
+        /* 统计卡片 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            transition: var(--transition);
+        }
+
+        .stat-card:hover {
+            box-shadow: var(--shadow);
+        }
+
+        .stat-card .stat-icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .stat-card .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+
+        .stat-card .stat-label {
+            font-size: 13px;
+            color: var(--text-light);
+        }
+
+        /* 内容卡片 - Notion 数据库视图风格 */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 12px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+            border-color: transparent;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .card-icon {
+            font-size: 24px;
+            line-height: 1;
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text);
+            line-height: 1.3;
+        }
+
+        .card-desc {
+            font-size: 13px;
+            color: var(--text-light);
+            line-height: 1.5;
+            margin-bottom: 12px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .card-meta {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: var(--radius);
+            font-size: 12px;
+            font-weight: 500;
+            background: rgba(55, 53, 47, 0.08);
+            color: var(--text-light);
+        }
+
+        .tag.tag-blue {
+            background: rgba(35, 131, 226, 0.1);
+            color: var(--primary);
+        }
+
+        .tag.tag-green {
+            background: rgba(46, 160, 67, 0.1);
+            color: #2ea043;
+        }
+
+        .tag.tag-orange {
+            background: rgba(255, 163, 68, 0.1);
+            color: #d9730d;
+        }
+
+        .tag.tag-purple {
+            background: rgba(137, 87, 229, 0.1);
+            color: #8957e5;
+        }
+
+        .card-footer {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-lighter);
+        }
+
+        .confidence-bar {
+            width: 50px;
+            height: 4px;
+            background: var(--border-light);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: #2ea043;
+            border-radius: 2px;
+        }
+
+        /* 查看器 - Outline 文档视图风格 */
+        .viewer {
+            display: none;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            margin-top: 24px;
+            overflow: hidden;
+        }
+
+        .viewer.active {
+            display: block;
+        }
+
+        .viewer-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .viewer-header h2 {
+            font-size: 20px;
+            font-weight: 600;
+            flex: 1;
+        }
+
+        .viewer-body {
+            padding: 32px;
+            line-height: 1.8;
+            font-size: 15px;
+        }
+
+        .viewer-body h1, .viewer-body h2, .viewer-body h3 {
+            margin-top: 24px;
+            margin-bottom: 12px;
+            color: var(--text);
+        }
+
+        .viewer-body h1 { font-size: 24px; }
+        .viewer-body h2 { font-size: 20px; }
+        .viewer-body h3 { font-size: 16px; }
+
+        .viewer-body p {
+            margin-bottom: 16px;
+        }
+
+        .viewer-body ul, .viewer-body ol {
+            margin-left: 24px;
+            margin-bottom: 16px;
+        }
+
+        .viewer-body li {
+            margin-bottom: 8px;
+        }
+
+        .viewer-body code {
+            background: rgba(135, 131, 120, 0.15);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 85%;
+        }
+
+        .viewer-body pre {
+            background: #2f3437;
+            color: #e8e6e3;
+            padding: 16px;
+            border-radius: var(--radius);
+            overflow-x: auto;
+            margin-bottom: 16px;
+        }
+
+        .viewer-body pre code {
+            background: none;
+            padding: 0;
+            color: inherit;
+        }
+
+        .viewer-body table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+
+        .viewer-body th, .viewer-body td {
+            padding: 10px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .viewer-body th {
+            background: var(--bg);
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .viewer-body a {
+            color: var(--primary);
+            text-decoration: underline;
+            text-decoration-color: rgba(35, 131, 226, 0.3);
+        }
+
+        .viewer-body a:hover {
+            text-decoration-color: var(--primary);
+        }
+
+        /* 表单 */
+        .form-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            margin-top: 24px;
+        }
+
+        .form-card h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-light);
+            margin-bottom: 6px;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 14px;
+            background: var(--bg-card);
+            transition: var(--transition);
+            outline: none;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(35, 131, 226, 0.2);
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 20px;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: var(--text-light);
+        }
+
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .empty-state h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+
+        /* Toast 通知 */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--text);
+            color: white;
+            padding: 12px 20px;
+            border-radius: var(--radius);
+            font-size: 14px;
+            box-shadow: var(--shadow-lg);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: var(--transition);
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast.success { background: #2ea043; }
+        .toast.error { background: #e5534b; }
+
+        /* 移动端菜单按钮 */
+        .menu-btn {
+            display: none;
+        }
+
+        /* 响应式 */
+        @media (max-width: 1024px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .main {
+                margin-left: 0;
+            }
+
+            .menu-btn {
+                display: flex;
+            }
+
+            .content {
+                padding: 24px 16px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .card-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 遮罩层 */
+        .overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 99;
+        }
+
+        .overlay.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- 遮罩层 -->
+    <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <!-- 侧边栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">K</div>
+            <div class="sidebar-title">知识库</div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <div class="nav-section-title">视图</div>
+                <div class="nav-item active" onclick="switchView('all')">
+                    <span class="icon">📋</span>
+                    <span>全部内容</span>
+                    <span class="count" id="allCount">0</span>
+                </div>
+                <div class="nav-item" onclick="switchView('notes')">
+                    <span class="icon">📝</span>
+                    <span>知识笔记</span>
+                    <span class="count" id="notesCount">0</span>
+                </div>
+                <div class="nav-item" onclick="switchView('memories')">
+                    <span class="icon">🧠</span>
+                    <span>记忆系统</span>
+                    <span class="count" id="memoriesCount">0</span>
+                </div>
+                <div class="nav-item" onclick="showGraphView()">
+                    <span class="icon">🕸️</span>
+                    <span>知识图谱</span>
+                </div>
+                <div class="nav-item" onclick="window.open('/dashboard.html', '_blank')">
+                    <span class="icon">📊</span>
+                    <span>可视化仪表板</span>
+                </div>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">记忆类型</div>
+                <div class="nav-item" onclick="filterByType('factual')">
+                    <span class="icon">📊</span>
+                    <span>事实记忆</span>
+                </div>
+                <div class="nav-item" onclick="filterByType('procedural')">
+                    <span class="icon">⚙️</span>
+                    <span>程序记忆</span>
+                </div>
+                <div class="nav-item" onclick="filterByType('long_term')">
+                    <span class="icon">📅</span>
+                    <span>长期记忆</span>
+                </div>
+                <div class="nav-item" onclick="filterByType('short_term')">
+                    <span class="icon">⏱️</span>
+                    <span>短期记忆</span>
+                </div>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">操作</div>
+                <div class="nav-item" onclick="showAddForm()">
+                    <span class="icon">➕</span>
+                    <span>添加记忆</span>
+                </div>
+                <div class="nav-item" onclick="refreshData()">
+                    <span class="icon">🔄</span>
+                    <span>刷新数据</span>
+                </div>
+            </div>
+        </nav>
+    </aside>
+
+    <!-- 主内容 -->
+    <main class="main">
+        <!-- 顶部栏 -->
+        <header class="topbar">
+            <button class="btn-icon menu-btn" onclick="toggleSidebar()">☰</button>
+            <div class="breadcrumb">
+                <a href="#">知识库</a>
+                <span class="separator">/</span>
+                <span id="breadcrumbCurrent">全部内容</span>
+            </div>
+            <div class="topbar-actions">
+                <div class="search-box">
+                    <span class="icon">🔍</span>
+                    <input type="text" id="searchInput" placeholder="搜索..." oninput="handleSearch()">
+                </div>
+                <button class="btn btn-primary" onclick="showAddForm()">
+                    <span>+</span> 新建
+                </button>
+            </div>
+        </header>
+
+        <!-- 内容区 -->
+        <div class="content">
+            <!-- 页面标题 -->
+            <div class="page-header">
+                <h1 id="pageTitle">📚 我的知识库</h1>
+                <p>基于 LLM Wiki 模式的可迁移知识管理系统</p>
+            </div>
+
+            <!-- 统计卡片 -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📝</div>
+                    <div class="stat-value" id="statNotes">0</div>
+                    <div class="stat-label">知识笔记</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🧠</div>
+                    <div class="stat-value" id="statMemories">0</div>
+                    <div class="stat-label">记忆条目</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🏷️</div>
+                    <div class="stat-value" id="statTags">0</div>
+                    <div class="stat-label">标签数量</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🔗</div>
+                    <div class="stat-value" id="statLinks">0</div>
+                    <div class="stat-label">关联链接</div>
+                </div>
+            </div>
+
+            <!-- 内容网格 -->
+            <div class="card-grid" id="contentGrid"></div>
+
+            <!-- 添加表单 -->
+            <div class="form-card" id="addForm" style="display: none;">
+                <h2>➕ 添加新记忆</h2>
+                <div class="form-group">
+                    <label>标题 *</label>
+                    <input type="text" id="memoryTitle" placeholder="输入记忆标题">
+                </div>
+                <div class="form-group">
+                    <label>内容 *</label>
+                    <textarea id="memoryContent" placeholder="输入记忆内容"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>类型</label>
+                        <select id="memoryType">
+                            <option value="factual">📊 事实记忆</option>
+                            <option value="procedural">⚙️ 程序记忆</option>
+                            <option value="long_term">📅 长期记忆</option>
+                            <option value="short_term">⏱️ 短期记忆</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>置信度</label>
+                        <input type="number" id="memoryConfidence" min="0" max="1" step="0.1" value="0.8">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>标签（逗号分隔）</label>
+                    <input type="text" id="memoryTags" placeholder="tag1, tag2, tag3">
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn-primary" onclick="saveMemory()">💾 保存</button>
+                    <button class="btn btn-ghost" onclick="clearForm()">清空</button>
+                    <button class="btn btn-ghost" onclick="hideAddForm()">取消</button>
+                </div>
+            </div>
+
+            <!-- 查看器 -->
+            <div class="viewer" id="viewer">
+                <div class="viewer-header">
+                    <button class="btn-icon" onclick="closeViewer()">←</button>
+                    <h2 id="viewerTitle"></h2>
+                    <button class="btn-icon" onclick="deleteItem()">🗑️</button>
+                </div>
+                <div class="viewer-body" id="viewerContent"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast 通知 -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // 状态管理
+        let state = {
+            currentView: 'all',
+            currentFilter: null,
+            notes: [],
+            memories: [],
+            stats: {},
+            currentItem: null
+        };
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            
+            // 监听来自图谱 iframe 的消息
+            window.addEventListener('message', (e) => {
+                if (e.data && e.data.type === 'openNote') {
+                    openNote(e.data.path);
+                }
+            });
+        });
+
+        // 加载数据
+        async function loadData() {
+            try {
+                const [notesRes, memoriesRes, statsRes] = await Promise.all([
+                    fetch('/api/notes'),
+                    fetch('/api/memories'),
+                    fetch('/api/memories/stats')
+                ]);
+
+                const notesData = await notesRes.json();
+                const memoriesData = await memoriesRes.json();
+                const statsData = await statsRes.json();
+
+                state.notes = notesData.notes || [];
+                state.memories = memoriesData.memories || [];
+                state.stats = statsData;
+
+                updateStats();
+                renderContent();
+            } catch (error) {
+                console.error('加载失败:', error);
+                showToast('加载数据失败', 'error');
+            }
+        }
+
+        // 更新统计
+        function updateStats() {
+            document.getElementById('statNotes').textContent = state.notes.length;
+            document.getElementById('statMemories').textContent = state.stats.total || 0;
+            document.getElementById('statTags').textContent = state.stats.tags || 0;
+            document.getElementById('statLinks').textContent = state.stats.links || 0;
+
+            document.getElementById('allCount').textContent = state.notes.length + (state.stats.total || 0);
+            document.getElementById('notesCount').textContent = state.notes.length;
+            document.getElementById('memoriesCount').textContent = state.stats.total || 0;
+        }
+
+        // 渲染内容
+        function renderContent() {
+            const grid = document.getElementById('contentGrid');
+            let items = [];
+
+            // 根据视图过滤
+            if (state.currentView === 'all' || state.currentView === 'notes') {
+                items = items.concat(state.notes.map(note => ({
+                    type: 'note',
+                    id: note.path,
+                    title: note.name,
+                    icon: '📝',
+                    category: getNoteCategory(note.path),
+                    tags: ['knowledge'],
+                    modified: note.modified
+                })));
+            }
+
+            if (state.currentView === 'all' || state.currentView === 'memories') {
+                items = items.concat(state.memories.map(memory => ({
+                    type: 'memory',
+                    id: memory.id,
+                    title: memory.title,
+                    icon: getMemoryIcon(memory.type),
+                    category: getMemoryTypeLabel(memory.type),
+                    tags: memory.tags || [],
+                    confidence: memory.confidence,
+                    memoryType: memory.type,
+                    created: memory.created
+                })));
+            }
+
+            // 应用类型过滤
+            if (state.currentFilter) {
+                items = items.filter(item => 
+                    item.type === 'note' || item.memoryType === state.currentFilter
+                );
+            }
+
+            // 渲染
+            if (items.length === 0) {
+                grid.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1 / -1;">
+                        <div class="icon">📭</div>
+                        <h3>暂无内容</h3>
+                        <p>点击"新建"开始创建</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = items.map(item => `
+                <div class="card" onclick="${item.type === 'note' ? `openNote('${item.id}')` : `openMemory('${item.id}')`}">
+                    <div class="card-header">
+                        <div class="card-icon">${item.icon}</div>
+                        <div class="card-title">${escapeHtml(item.title)}</div>
+                    </div>
+                    <div class="card-desc">${escapeHtml(item.category)}</div>
+                    <div class="card-meta">
+                        <span class="tag tag-${item.type === 'note' ? 'blue' : getTagColor(item.memoryType)}">
+                            ${item.type === 'note' ? '知识' : getMemoryTypeLabel(item.memoryType)}
+                        </span>
+                        ${item.tags.slice(0, 2).map(tag => `<span class="tag">${escapeHtml(tag)}</span>`).join('')}
+                    </div>
+                    ${item.confidence !== undefined ? `
+                    <div class="card-footer">
+                        <span>${item.created ? formatDate(item.created) : ''}</span>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: ${item.confidence * 100}%"></div>
+                        </div>
+                    </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        // 切换视图
+        function switchView(view) {
+            state.currentView = view;
+            state.currentFilter = null;
+
+            // 更新导航状态
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            event.target.closest('.nav-item').classList.add('active');
+
+            // 更新面包屑
+            const labels = { all: '全部内容', notes: '知识笔记', memories: '记忆系统' };
+            document.getElementById('breadcrumbCurrent').textContent = labels[view];
+
+            // 隐藏表单和查看器
+            hideAddForm();
+            closeViewer();
+
+            renderContent();
+        }
+
+        // 显示知识图谱视图
+        function showGraphView() {
+            // 更新导航状态
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            event.target.closest('.nav-item').classList.add('active');
+
+            // 更新面包屑
+            document.getElementById('breadcrumbCurrent').textContent = '知识图谱';
+
+            // 隐藏表单和查看器
+            hideAddForm();
+            closeViewer();
+
+            // 显示图谱
+            const grid = document.getElementById('contentGrid');
+            grid.innerHTML = `
+                <div style="grid-column: 1 / -1; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                    <iframe src="/graph.html" style="width: 100%; height: 600px; border: none;"></iframe>
+                </div>
+            `;
+        }
+
+        // 按类型过滤
+        function filterByType(type) {
+            state.currentView = 'memories';
+            state.currentFilter = type;
+
+            // 更新导航状态
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            event.target.closest('.nav-item').classList.add('active');
+
+            // 更新面包屑
+            document.getElementById('breadcrumbCurrent').textContent = getMemoryTypeLabel(type);
+
+            // 隐藏表单和查看器
+            hideAddForm();
+            closeViewer();
+
+            renderContent();
+        }
+
+        // 搜索
+        function handleSearch() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const cards = document.querySelectorAll('.card');
+
+            cards.forEach(card => {
+                const text = card.textContent.toLowerCase();
+                card.style.display = text.includes(query) ? '' : 'none';
+            });
+        }
+
+        // 打开笔记
+        async function openNote(path) {
+            try {
+                const res = await fetch(`/api/notes/${path}`);
+                const data = await res.json();
+
+                document.getElementById('viewerTitle').textContent = path.split('/').pop().replace('.md', '');
+                document.getElementById('viewerContent').innerHTML = markdownToHtml(data.content);
+                document.getElementById('viewer').classList.add('active');
+                document.getElementById('contentGrid').style.display = 'none';
+
+                state.currentItem = { type: 'note', path };
+            } catch (error) {
+                showToast('加载笔记失败', 'error');
+            }
+        }
+
+        // 打开记忆
+        async function openMemory(id) {
+            try {
+                const res = await fetch(`/api/memories/${id}`);
+                const data = await res.json();
+
+                document.getElementById('viewerTitle').textContent = data.title;
+                document.getElementById('viewerContent').innerHTML = `
+                    <div style="margin-bottom: 24px; padding: 16px; background: var(--bg); border-radius: var(--radius);">
+                        <div style="display: flex; gap: 24px; flex-wrap: wrap; font-size: 13px;">
+                            <div><strong>类型:</strong> ${getMemoryTypeLabel(data.type)}</div>
+                            <div><strong>置信度:</strong> ${(data.confidence * 100).toFixed(0)}%</div>
+                            <div><strong>创建时间:</strong> ${formatDate(data.created)}</div>
+                        </div>
+                        <div style="margin-top: 12px;">
+                            ${(data.tags || []).map(tag => `<span class="tag" style="margin-right: 6px;">${escapeHtml(tag)}</span>`).join('')}
+                        </div>
+                    </div>
+                    ${markdownToHtml(data.content)}
+                `;
+                document.getElementById('viewer').classList.add('active');
+                document.getElementById('contentGrid').style.display = 'none';
+
+                state.currentItem = { type: 'memory', id };
+            } catch (error) {
+                showToast('加载记忆失败', 'error');
+            }
+        }
+
+        // 关闭查看器
+        function closeViewer() {
+            document.getElementById('viewer').classList.remove('active');
+            document.getElementById('contentGrid').style.display = '';
+            state.currentItem = null;
+        }
+
+        // 删除项目
+        async function deleteItem() {
+            if (!state.currentItem || state.currentItem.type !== 'memory') return;
+
+            if (!confirm('确定要删除这条记忆吗？')) return;
+
+            try {
+                const res = await fetch(`/api/memories/${state.currentItem.id}`, {
+                    method: 'DELETE'
+                });
+
+                if (res.ok) {
+                    showToast('记忆已删除', 'success');
+                    closeViewer();
+                    loadData();
+                } else {
+                    showToast('删除失败', 'error');
+                }
+            } catch (error) {
+                showToast('删除失败', 'error');
+            }
+        }
+
+        // 显示添加表单
+        function showAddForm() {
+            document.getElementById('addForm').style.display = 'block';
+            document.getElementById('contentGrid').style.display = 'none';
+            closeViewer();
+        }
+
+        // 隐藏添加表单
+        function hideAddForm() {
+            document.getElementById('addForm').style.display = 'none';
+            document.getElementById('contentGrid').style.display = '';
+        }
+
+        // 保存记忆
+        async function saveMemory() {
+            const title = document.getElementById('memoryTitle').value.trim();
+            const content = document.getElementById('memoryContent').value.trim();
+            const type = document.getElementById('memoryType').value;
+            const confidence = parseFloat(document.getElementById('memoryConfidence').value);
+            const tags = document.getElementById('memoryTags').value
+                .split(',')
+                .map(t => t.trim())
+                .filter(t => t);
+
+            if (!title || !content) {
+                showToast('请填写标题和内容', 'error');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/memories', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, content, type, confidence, tags })
+                });
+
+                if (res.ok) {
+                    showToast('记忆已保存', 'success');
+                    clearForm();
+                    hideAddForm();
+                    loadData();
+                } else {
+                    showToast('保存失败', 'error');
+                }
+            } catch (error) {
+                showToast('保存失败', 'error');
+            }
+        }
+
+        // 清空表单
+        function clearForm() {
+            document.getElementById('memoryTitle').value = '';
+            document.getElementById('memoryContent').value = '';
+            document.getElementById('memoryType').value = 'factual';
+            document.getElementById('memoryConfidence').value = '0.8';
+            document.getElementById('memoryTags').value = '';
+        }
+
+        // 刷新数据
+        function refreshData() {
+            loadData();
+            showToast('数据已刷新', 'success');
+        }
+
+        // 切换侧边栏
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('overlay').classList.toggle('active');
+        }
+
+        // 显示 Toast
+        function showToast(message, type = '') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // 辅助函数
+        function getNoteCategory(path) {
+            if (path.includes('concepts/')) return '概念知识';
+            if (path.includes('entities/')) return '实体信息';
+            if (path.includes('memory/')) return '记忆';
+            if (path.includes('raw/')) return '原始资料';
+            return '其他';
+        }
+
+        function getMemoryTypeLabel(type) {
+            const labels = {
+                'factual': '事实记忆',
+                'procedural': '程序记忆',
+                'long_term': '长期记忆',
+                'short_term': '短期记忆'
+            };
+            return labels[type] || type;
+        }
+
+        function getMemoryIcon(type) {
+            const icons = {
+                'factual': '📊',
+                'procedural': '⚙️',
+                'long_term': '📅',
+                'short_term': '⏱️'
+            };
+            return icons[type] || '🧠';
+        }
+
+        function getTagColor(type) {
+            const colors = {
+                'factual': 'blue',
+                'procedural': 'orange',
+                'long_term': 'green',
+                'short_term': 'purple'
+            };
+            return colors[type] || 'blue';
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('zh-CN');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function markdownToHtml(md) {
+            if (!md) return '';
+
+            // 先保存 HTML 标签，避免被后续处理破坏
+            const htmlBlocks = [];
+            md = md.replace(/<div[\s\S]*?<\/div>/gi, (match) => {
+                htmlBlocks.push(match);
+                return `__HTML_BLOCK_${htmlBlocks.length - 1}__`;
+            });
+            md = md.replace(/<iframe[\s\S]*?<\/iframe>/gi, (match) => {
+                htmlBlocks.push(match);
+                return `__HTML_BLOCK_${htmlBlocks.length - 1}__`;
+            });
+            md = md.replace(/<br\s*\/?>/gi, (match) => {
+                htmlBlocks.push(match);
+                return `__HTML_BLOCK_${htmlBlocks.length - 1}__`;
+            });
+
+            // 处理代码块
+            md = md.replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+
+            // 处理行内代码
+            md = md.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+            // 处理标题
+            md = md.replace(/^### (.*$)/gm, '<h3>$1</h3>');
+            md = md.replace(/^## (.*$)/gm, '<h2>$1</h2>');
+            md = md.replace(/^# (.*$)/gm, '<h1>$1</h1>');
+
+            // 处理粗体和斜体
+            md = md.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            md = md.replace(/\*(.*?)\*/g, '<em>$1</em>');
+
+            // 处理链接
+            md = md.replace(/\[\[(.*?)\]\]/g, '<a href="#">$1</a>');
+
+            // 处理列表
+            md = md.replace(/^\- (.*$)/gm, '<li>$1</li>');
+            md = md.replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
+
+            // 处理表格
+            md = md.replace(/\|(.+)\|\n\|[-\s|]+\|\n((?:\|.+\|\n?)+)/g, function(match, header, body) {
+                const headers = header.split('|').filter(h => h.trim()).map(h => `<th>${h.trim()}</th>`).join('');
+                const rows = body.trim().split('\n').map(row => {
+                    const cells = row.split('|').filter(c => c.trim()).map(c => `<td>${c.trim()}</td>`).join('');
+                    return `<tr>${cells}</tr>`;
+                }).join('');
+                return `<table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table>`;
+            });
+
+            // 处理引用块
+            md = md.replace(/^> (.*$)/gm, '<blockquote>$1</blockquote>');
+
+            // 处理段落
+            md = md.replace(/\n\n/g, '</p><p>');
+            md = `<p>${md}</p>`;
+
+            // 清理空段落
+            md = md.replace(/<p>\s*<\/p>/g, '');
+
+            // 恢复 HTML 块
+            htmlBlocks.forEach((block, i) => {
+                md = md.replace(`__HTML_BLOCK_${i}__`, block);
+            });
+
+            return md;
+        }
+    </script>
+</body>
+</html>

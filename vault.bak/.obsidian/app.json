@@ -1,0 +1,9 @@
+{
+  "app": {
+    "showLineNumber": true,
+    "strictLineBreaks": false
+  },
+  "editor": {
+    "spellcheck": false
+  }
+}

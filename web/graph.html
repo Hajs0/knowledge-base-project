@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>知识图谱</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; 
+            background: #f7f6f3;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 12px 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header h1 { 
+            font-size: 18px; 
+            color: #37352f;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .header-controls {
+            display: flex;
+            gap: 8px;
+        }
+        .btn {
+            padding: 6px 12px;
+            border: 1px solid #e9e9e7;
+            background: white;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .btn:active { background: #f0f0ee; }
+        .graph-container {
+            position: fixed;
+            top: 52px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: white;
+            touch-action: none;
+        }
+        svg { 
+            width: 100%; 
+            height: 100%; 
+            display: block;
+        }
+        .node { cursor: pointer; }
+        .node circle { 
+            stroke: white; 
+            stroke-width: 2; 
+            transition: transform 0.2s;
+        }
+        .node:hover circle {
+            stroke: #37352f;
+            stroke-width: 3;
+        }
+        .node text { 
+            font-size: 11px; 
+            fill: #37352f;
+            pointer-events: none;
+        }
+        .link { 
+            stroke: #e9e9e7; 
+            stroke-width: 1.5; 
+            stroke-dasharray: none;
+        }
+        .legend {
+            position: fixed;
+            bottom: 16px;
+            left: 16px;
+            right: 16px;
+            background: white;
+            border-radius: 12px;
+            padding: 12px 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            z-index: 100;
+        }
+        .legend-item { 
+            display: flex; 
+            align-items: center; 
+            gap: 6px; 
+            font-size: 12px;
+            color: #666;
+        }
+        .legend-color { 
+            width: 12px; 
+            height: 12px; 
+            border-radius: 50%; 
+        }
+        .tooltip {
+            position: fixed;
+            background: #37352f;
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            pointer-events: none;
+            z-index: 200;
+            display: none;
+            max-width: 250px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        .tooltip-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .tooltip-desc {
+            font-size: 11px;
+            opacity: 0.8;
+            margin-bottom: 6px;
+        }
+        .tooltip-hint {
+            font-size: 10px;
+            opacity: 0.6;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            padding-top: 6px;
+            margin-top: 4px;
+        }
+        @media (max-width: 480px) {
+            .header h1 { font-size: 16px; }
+            .btn { padding: 4px 8px; font-size: 12px; }
+            .legend { gap: 8px; padding: 8px 12px; }
+            .legend-item { font-size: 11px; }
+            .node text { font-size: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🕸️ 知识图谱</h1>
+        <div class="header-controls">
+            <button class="btn" onclick="resetView()">重置</button>
+            <button class="btn" onclick="toggleLabels()">标签</button>
+        </div>
+    </div>
+    
+    <div class="graph-container" id="container">
+        <svg id="graph"></svg>
+    </div>
+    
+    <div class="legend">
+        <div class="legend-item">
+            <div class="legend-color" style="background: #2383e2;"></div>
+            <span>AI 知识</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #2ea043;"></div>
+            <span>Hermes 技能</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #d9730d;"></div>
+            <span>GitHub 项目</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #8957e5;"></div>
+            <span>工具</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #e16b4c;"></div>
+            <span>Spring Boot</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #ff6b6b;"></div>
+            <span>知识管理</span>
+        </div>
+    </div>
+    
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        // 知识节点数据（包含文件路径）
+        const nodesData = [
+            // AI 知识
+            { id: 'rag', label: 'RAG', fullLabel: 'RAG 检索增强生成', category: 'ai', desc: '检索增强生成，结合外部知识库提升回答质量', path: 'concepts/RAG 检索增强生成.md' },
+            { id: 'vector', label: '向量数据库', fullLabel: '向量数据库简介', category: 'ai', desc: '存储和检索向量化数据的专用数据库', path: 'concepts/向量数据库简介.md' },
+            { id: 'mimo', label: 'MiMo', fullLabel: 'MiMo V2.5 使用指南', category: 'ai', desc: '小米大模型，支持长上下文和工具调用', path: 'concepts/MiMo V2.5 使用指南.md' },
+            { id: 'agent', label: 'Agent 框架', fullLabel: 'AI Agent 框架对比与最佳实践', category: 'ai', desc: 'MetaGPT、AutoGen、CrewAI、LangGraph 深度分析', path: 'concepts/AI-Agent框架对比与最佳实践.md' },
+            { id: 'deepseek', label: 'DeepSeek', fullLabel: 'DeepSeek V4 Pro 缓存优化与成本降低指南', category: 'ai', desc: '缓存命中率优化，节省 70%+ 成本', path: 'concepts/DeepSeek V4 Pro 缓存优化与成本降低指南.md' },
+            
+            // Spring Boot
+            { id: 'springboot', label: 'Spring Boot', fullLabel: 'Spring Boot 项目最佳实践与实战经验', category: 'spring', desc: '项目结构、分层架构、安全、测试、性能优化', path: 'concepts/Spring Boot 项目最佳实践与实战经验.md' },
+            { id: 'microservices', label: '微服务', fullLabel: '微服务架构设计', category: 'spring', desc: '服务注册、API 网关、熔断器、分布式事务', path: 'concepts/Spring Boot 项目最佳实践与实战经验.md' },
+            { id: 'security', label: 'Spring Security', fullLabel: 'Spring Security 安全实践', category: 'spring', desc: 'JWT 认证、OAuth2、权限控制', path: 'concepts/Spring Boot 项目最佳实践与实战经验.md' },
+            { id: 'jpa', label: 'JPA/MyBatis', fullLabel: '数据访问层最佳实践', category: 'spring', desc: 'JPA 配置、N+1 问题、数据库迁移', path: 'concepts/Spring Boot 项目最佳实践与实战经验.md' },
+            { id: 'testing', label: '测试', fullLabel: 'Spring Boot 测试最佳实践', category: 'spring', desc: '单元测试、集成测试、Testcontainers', path: 'concepts/Spring Boot 项目最佳实践与实战经验.md' },
+            
+            // Hermes 技能
+            { id: 'hermes', label: 'Hermes', fullLabel: 'Hermes Agent 技能目录', category: 'hermes', desc: '自主AI助手，支持多平台和工具调用', path: 'concepts/Hermes Agent 技能目录.md' },
+            { id: 'browser', label: '浏览器', fullLabel: '浏览器操作技能', category: 'hermes', desc: '网页自动化操作和数据采集', path: 'concepts/浏览器操作技能.md' },
+            { id: 'kb', label: '知识库', fullLabel: '知识库使用指南', category: 'hermes', desc: '知识管理系统设计和实施', path: 'concepts/知识库使用指南.md' },
+            
+            // GitHub 项目
+            { id: 'langchain', label: 'LangChain', fullLabel: 'GitHub-LangChain 学习笔记', category: 'github', desc: 'LLM应用开发框架', path: 'concepts/GitHub-LangChain 学习笔记.md' },
+            { id: 'llamaindex', label: 'LlamaIndex', fullLabel: 'GitHub-LlamaIndex 学习笔记', category: 'github', desc: '数据连接和索引框架', path: 'concepts/GitHub-LlamaIndex 学习笔记.md' },
+            { id: 'anythingllm', label: 'AnythingLLM', fullLabel: 'GitHub-AnythingLLM 学习笔记', category: 'github', desc: '全功能RAG应用平台', path: 'concepts/GitHub-AnythingLLM 学习笔记.md' },
+            { id: 'firecrawl', label: 'Firecrawl', fullLabel: 'GitHub-Firecrawl 学习笔记', category: 'github', desc: '网页爬虫和内容提取工具', path: 'concepts/GitHub-Firecrawl 学习笔记.md' },
+            
+            // 工具
+            { id: 'chroma', label: 'Chroma', fullLabel: 'Chroma 向量数据库', category: 'tool', desc: '开源向量数据库', path: 'concepts/向量数据库简介.md' },
+            { id: 'faiss', label: 'FAISS', fullLabel: 'FAISS 向量检索', category: 'tool', desc: 'Facebook向量检索库', path: 'concepts/向量数据库简介.md' },
+            
+            // 知识管理
+            { id: 'obsidian', label: 'Obsidian', fullLabel: 'Obsidian 知识库搭建完全指南', category: 'pkm', desc: '个人知识管理系统，双向链接，知识图谱', path: 'concepts/Obsidian 知识库搭建完全指南.md' },
+            { id: 'zettelkasten', label: 'Zettelkasten', fullLabel: 'Zettelkasten 笔记法', category: 'pkm', desc: '原子化笔记，知识网络，渐进式总结', path: 'concepts/Obsidian 知识库搭建完全指南.md' },
+        ];
+
+        // 知识关联
+        const linksData = [
+            // AI 知识关联
+            { source: 'rag', target: 'vector' },
+            { source: 'rag', target: 'langchain' },
+            { source: 'rag', target: 'llamaindex' },
+            { source: 'rag', target: 'mimo' },
+            { source: 'rag', target: 'agent' },
+            { source: 'rag', target: 'deepseek' },
+            { source: 'vector', target: 'chroma' },
+            { source: 'vector', target: 'faiss' },
+            { source: 'vector', target: 'anythingllm' },
+            { source: 'deepseek', target: 'mimo' },
+            { source: 'deepseek', target: 'agent' },
+            
+            // Spring Boot 内部关联
+            { source: 'springboot', target: 'microservices' },
+            { source: 'springboot', target: 'security' },
+            { source: 'springboot', target: 'jpa' },
+            { source: 'springboot', target: 'testing' },
+            { source: 'microservices', target: 'security' },
+            
+            // 跨领域关联
+            { source: 'springboot', target: 'rag' },
+            { source: 'springboot', target: 'hermes' },
+            { source: 'hermes', target: 'browser' },
+            { source: 'hermes', target: 'kb' },
+            { source: 'hermes', target: 'agent' },
+            { source: 'kb', target: 'rag' },
+            { source: 'browser', target: 'firecrawl' },
+            { source: 'agent', target: 'langchain' },
+            
+            // 知识管理关联
+            { source: 'obsidian', target: 'zettelkasten' },
+            { source: 'obsidian', target: 'kb' },
+            { source: 'obsidian', target: 'hermes' },
+            { source: 'zettelkasten', target: 'kb' },
+        ];
+
+        // 颜色映射
+        const colors = {
+            'ai': '#2383e2',
+            'hermes': '#2ea043',
+            'github': '#d9730d',
+            'tool': '#8957e5',
+            'spring': '#e16b4c',
+            'pkm': '#ff6b6b'
+        };
+
+        // 图谱配置
+        const config = {
+            nodeRadius: 20,
+            linkDistance: 120,
+            chargeForce: -300,
+            centerForce: 0.05,
+            showLabels: true
+        };
+
+        // 状态
+        let nodes = [];
+        let links = [];
+        let transform = { x: 0, y: 0, scale: 1 };
+        let isDragging = false;
+        let dragNode = null;
+        let lastTouch = null;
+        let lastTouchDist = 0;
+
+        // 初始化
+        function init() {
+            const container = document.getElementById('container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            const centerX = width / 2;
+            const centerY = height / 2;
+
+            // 从 API 获取数据
+            fetch('/api/graph')
+                .then(response => response.json())
+                .then(data => {
+                    // 转换 API 数据为内部格式
+                    nodesData = data.nodes.map(node => ({
+                        id: node.id,
+                        label: node.label,
+                        fullLabel: node.label,
+                        category: node.category,
+                        desc: `路径: ${node.path}`,
+                        path: node.path
+                    }));
+                    
+                    linksData = data.links;
+                    
+                    // 初始化节点
+                    nodes = nodesData.map((d, i) => {
+                        const angle = (2 * Math.PI * i) / nodesData.length;
+                        const radius = Math.min(width, height) * 0.3;
+                        return {
+                            ...d,
+                            x: centerX + radius * Math.cos(angle),
+                            y: centerY + radius * Math.sin(angle),
+                            vx: 0,
+                            vy: 0
+                        };
+                    });
+
+                    // 初始化连线
+                    links = linksData.map(l => ({
+                        source: nodes.find(n => n.id === l.source),
+                        target: nodes.find(n => n.id === l.target)
+                    })).filter(l => l.source && l.target);
+
+                    // 力导向模拟
+                    simulate(200);
+                    
+                    // 渲染
+                    render();
+                    
+                    // 绑定事件
+                    bindEvents();
+                })
+                .catch(error => {
+                    console.error('Error loading graph data:', error);
+                    // 使用备用静态数据
+                    loadFallbackData();
+                });
+        }
+        
+        // 备用静态数据
+        function loadFallbackData() {
+            const container = document.getElementById('container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            const centerX = width / 2;
+            const centerY = height / 2;
+            
+            // 初始化节点
+            nodes = nodesData.map((d, i) => {
+                const angle = (2 * Math.PI * i) / nodesData.length;
+                const radius = Math.min(width, height) * 0.3;
+                return {
+                    ...d,
+                    x: centerX + radius * Math.cos(angle),
+                    y: centerY + radius * Math.sin(angle),
+                    vx: 0,
+                    vy: 0
+                };
+            });
+
+            // 初始化连线
+            links = linksData.map(l => ({
+                source: nodes.find(n => n.id === l.source),
+                target: nodes.find(n => n.id === l.target)
+            }));
+
+            // 力导向模拟
+            simulate(200);
+            
+            // 渲染
+            render();
+            
+            // 绑定事件
+            bindEvents();
+        }
+
+        // 力导向模拟
+        function simulate(iterations) {
+            const width = document.getElementById('container').clientWidth;
+            const height = document.getElementById('container').clientHeight;
+            const centerX = width / 2;
+            const centerY = height / 2;
+
+            for (let iter = 0; iter < iterations; iter++) {
+                // 斥力
+                for (let i = 0; i < nodes.length; i++) {
+                    for (let j = i + 1; j < nodes.length; j++) {
+                        const dx = nodes[j].x - nodes[i].x;
+                        const dy = nodes[j].y - nodes[i].y;
+                        const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                        const force = config.chargeForce * 50 / (dist * dist);
+                        const fx = force * dx / dist;
+                        const fy = force * dy / dist;
+                        nodes[i].vx -= fx;
+                        nodes[i].vy -= fy;
+                        nodes[j].vx += fx;
+                        nodes[j].vy += fy;
+                    }
+                }
+
+                // 引力
+                links.forEach(link => {
+                    const dx = link.target.x - link.source.x;
+                    const dy = link.target.y - link.source.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                    const force = (dist - config.linkDistance) * 0.05;
+                    const fx = force * dx / dist;
+                    const fy = force * dy / dist;
+                    link.source.vx += fx;
+                    link.source.vy += fy;
+                    link.target.vx -= fx;
+                    link.target.vy -= fy;
+                });
+
+                // 中心引力
+                nodes.forEach(node => {
+                    node.vx += (centerX - node.x) * config.centerForce;
+                    node.vy += (centerY - node.y) * config.centerForce;
+                });
+
+                // 更新位置
+                nodes.forEach(node => {
+                    node.vx *= 0.8;
+                    node.vy *= 0.8;
+                    node.x += node.vx;
+                    node.y += node.vy;
+                    // 边界限制
+                    const padding = 40;
+                    node.x = Math.max(padding, Math.min(width - padding, node.x));
+                    node.y = Math.max(padding, Math.min(height - padding, node.y));
+                });
+            }
+        }
+
+        // 渲染
+        function render() {
+            const svg = document.getElementById('graph');
+            let html = '';
+
+            // 应用变换
+            html += `<g transform="translate(${transform.x},${transform.y}) scale(${transform.scale})">`;
+
+            // 渲染连线
+            links.forEach(link => {
+                html += `<line class="link" x1="${link.source.x}" y1="${link.source.y}" x2="${link.target.x}" y2="${link.target.y}"/>`;
+            });
+
+            // 渲染节点
+            nodes.forEach(node => {
+                const color = colors[node.category];
+                const r = config.nodeRadius;
+                html += `
+                    <g class="node" data-id="${node.id}" transform="translate(${node.x},${node.y})">
+                        <circle r="${r}" fill="${color}"/>
+                        ${config.showLabels ? `<text text-anchor="middle" dy="${r + 14}">${node.label}</text>` : ''}
+                    </g>
+                `;
+            });
+
+            html += '</g>';
+            svg.innerHTML = html;
+        }
+
+        // 绑定事件
+        function bindEvents() {
+            const container = document.getElementById('container');
+            const tooltip = document.getElementById('tooltip');
+
+            // 鼠标/触摸事件
+            container.addEventListener('pointerdown', onPointerDown);
+            container.addEventListener('pointermove', onPointerMove);
+            container.addEventListener('pointerup', onPointerUp);
+            container.addEventListener('wheel', onWheel, { passive: false });
+
+            // 节点悬停/点击
+            container.addEventListener('pointerover', (e) => {
+                const node = e.target.closest('.node');
+                if (node) {
+                    const id = node.dataset.id;
+                    const data = nodesData.find(n => n.id === id);
+                    if (data) {
+                        tooltip.innerHTML = `
+                            <div class="tooltip-title">${data.fullLabel}</div>
+                            <div class="tooltip-desc">${data.desc}</div>
+                            <div class="tooltip-hint">点击查看详细内容</div>
+                        `;
+                        tooltip.style.display = 'block';
+                        tooltip.style.left = (e.clientX + 12) + 'px';
+                        tooltip.style.top = (e.clientY + 12) + 'px';
+                    }
+                }
+            });
+
+            container.addEventListener('pointerout', (e) => {
+                if (e.target.closest('.node')) {
+                    tooltip.style.display = 'none';
+                }
+            });
+
+            // 节点点击 - 跳转到对应知识内容
+            container.addEventListener('click', (e) => {
+                const node = e.target.closest('.node');
+                if (node && !isDragging) {
+                    const id = node.dataset.id;
+                    const data = nodesData.find(n => n.id === id);
+                    if (data && data.path) {
+                        // 通知父窗口打开对应的知识内容
+                        if (window.parent && window.parent.openNote) {
+                            window.parent.openNote(data.path);
+                        } else {
+                            // 如果在 iframe 中，通过 postMessage 通信
+                            window.parent.postMessage({
+                                type: 'openNote',
+                                path: data.path
+                            }, '*');
+                        }
+                    }
+                }
+            });
+
+            // 触摸缩放
+            container.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 2) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    lastTouchDist = Math.sqrt(dx * dx + dy * dy);
+                }
+            }, { passive: true });
+
+            container.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 2) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    const scale = dist / lastTouchDist;
+                    transform.scale = Math.max(0.5, Math.min(3, transform.scale * scale));
+                    lastTouchDist = dist;
+                    render();
+                }
+            }, { passive: true });
+
+            // 监听来自父窗口的消息
+            window.addEventListener('message', (e) => {
+                if (e.data && e.data.type === 'openNote') {
+                    // 处理打开笔记的请求
+                    console.log('Open note:', e.data.path);
+                }
+            });
+        }
+
+        function onPointerDown(e) {
+            const node = e.target.closest('.node');
+            if (node) {
+                dragNode = nodes.find(n => n.id === node.dataset.id);
+                isDragging = false;
+            } else {
+                isDragging = false;
+            }
+            lastTouch = { x: e.clientX, y: e.clientY };
+        }
+
+        function onPointerMove(e) {
+            if (!lastTouch) return;
+
+            const dx = e.clientX - lastTouch.x;
+            const dy = e.clientY - lastTouch.y;
+
+            if (dragNode) {
+                isDragging = true;
+                dragNode.x += dx / transform.scale;
+                dragNode.y += dy / transform.scale;
+                render();
+            } else if (!isDragging) {
+                transform.x += dx;
+                transform.y += dy;
+                render();
+            }
+
+            lastTouch = { x: e.clientX, y: e.clientY };
+            
+            // 更新tooltip位置
+            const tooltip = document.getElementById('tooltip');
+            if (tooltip.style.display === 'block') {
+                tooltip.style.left = (e.clientX + 12) + 'px';
+                tooltip.style.top = (e.clientY + 12) + 'px';
+            }
+        }
+
+        function onPointerUp() {
+            isDragging = false;
+            dragNode = null;
+            lastTouch = null;
+        }
+
+        function onWheel(e) {
+            e.preventDefault();
+            const delta = e.deltaY > 0 ? 0.9 : 1.1;
+            transform.scale = Math.max(0.5, Math.min(3, transform.scale * delta));
+            render();
+        }
+
+        // 重置视图
+        function resetView() {
+            transform = { x: 0, y: 0, scale: 1 };
+            render();
+        }
+
+        // 切换标签显示
+        function toggleLabels() {
+            config.showLabels = !config.showLabels;
+            render();
+        }
+
+        // 窗口大小改变时重新初始化
+        window.addEventListener('resize', () => {
+            init();
+        });
+
+        // 初始化
+        init();
+    </script>
+</body>
+</html>

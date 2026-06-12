@@ -1,0 +1,97 @@
+{
+  "memories": {
+    "6739b626f7dd": {
+      "title": "用户偏好",
+      "type": "factual",
+      "tags": [
+        "user",
+        "preference"
+      ],
+      "created": "2026-05-27 19:48:55",
+      "updated": "2026-05-27 19:48:55",
+      "confidence": 0.9
+    },
+    "fdb92a928649": {
+      "title": "Python 编程习惯",
+      "type": "procedural",
+      "tags": [
+        "user",
+        "coding",
+        "python"
+      ],
+      "created": "2026-05-27 19:48:55",
+      "updated": "2026-05-27 19:48:55",
+      "confidence": 0.85
+    },
+    "b95fa7e93947": {
+      "title": "知识库架构",
+      "type": "long_term",
+      "tags": [
+        "system",
+        "architecture",
+        "knowledge-base"
+      ],
+      "created": "2026-05-27 19:48:55",
+      "updated": "2026-05-27 19:48:55",
+      "confidence": 1.0
+    },
+    "0072bf582c13": {
+      "title": "Hermes Agent 使用经验",
+      "type": "procedural",
+      "tags": [
+        "hermes",
+        "agent",
+        "tools"
+      ],
+      "created": "2026-05-27 19:48:55",
+      "updated": "2026-05-27 19:48:55",
+      "confidence": 0.9
+    }
+  },
+  "tags": {
+    "user": [
+      "6739b626f7dd",
+      "fdb92a928649"
+    ],
+    "preference": [
+      "6739b626f7dd"
+    ],
+    "coding": [
+      "fdb92a928649"
+    ],
+    "python": [
+      "fdb92a928649"
+    ],
+    "system": [
+      "b95fa7e93947"
+    ],
+    "architecture": [
+      "b95fa7e93947"
+    ],
+    "knowledge-base": [
+      "b95fa7e93947"
+    ],
+    "hermes": [
+      "0072bf582c13"
+    ],
+    "agent": [
+      "0072bf582c13"
+    ],
+    "tools": [
+      "0072bf582c13"
+    ]
+  },
+  "types": {
+    "factual": [
+      "6739b626f7dd"
+    ],
+    "procedural": [
+      "fdb92a928649",
+      "0072bf582c13"
+    ],
+    "long_term": [
+      "b95fa7e93947"
+    ]
+  },
+  "links": {}
+}

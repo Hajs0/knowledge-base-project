@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📊 知识库可视化仪表板</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#1a1b26;--bg2:#24283b;--bg3:#414868;
+  --fg:#c0caf5;--fg2:#a9b1d6;
+  --blue:#7aa2f7;--green:#9ece6a;--yellow:#e0af68;--purple:#bb9af7;--red:#f7768e;--orange:#ff9e64;--comment:#565f89;
+  --glass:rgba(30,34,53,0.7);
+}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--fg);min-height:100vh;line-height:1.6}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* Header */
+.header{
+  background:linear-gradient(135deg,#1a1b26 0%,#24283b 50%,#1a1b26 100%);
+  border-bottom:1px solid rgba(122,162,247,0.15);
+  padding:1.2rem 2rem;position:relative;overflow:hidden;
+}
+.header::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--blue),var(--purple),var(--red),var(--orange));
+}
+.header-inner{max-width:1400px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem}
+.header h1{font-size:1.4rem;font-weight:700}
+.header nav{display:flex;gap:1rem;font-size:0.85rem}
+.header nav a{opacity:0.8;transition:opacity .2s}
+.header nav a:hover{opacity:1;text-decoration:none}
+
+/* Main */
+.main{max-width:1400px;margin:0 auto;padding:1.5rem}
+
+/* Cards row */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem}
+.stat-card{
+  background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid rgba(122,162,247,0.1);border-radius:12px;
+  padding:1.2rem 1.5rem;transition:transform .2s,box-shadow .2s;
+}
+.stat-card:hover{transform:translateY(-3px);box-shadow:0 8px 30px rgba(0,0,0,0.3)}
+.stat-card .label{font-size:0.8rem;color:var(--comment);text-transform:uppercase;letter-spacing:0.05em}
+.stat-card .value{font-size:2rem;font-weight:700;margin-top:0.2rem}
+.stat-card:nth-child(1) .value{color:var(--blue)}
+.stat-card:nth-child(2) .value{color:var(--green)}
+.stat-card:nth-child(3) .value{color:var(--purple)}
+.stat-card:nth-child(4) .value{color:var(--yellow)}
+
+/* Section */
+.section{
+  background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid rgba(122,162,247,0.1);border-radius:12px;
+  padding:1.5rem;margin-bottom:1.5rem;
+}
+.section-title{font-size:1.1rem;font-weight:600;margin-bottom:1rem;padding-bottom:0.5rem;border-bottom:1px solid rgba(122,162,247,0.1)}
+
+/* Graph */
+#graph-container{width:100%;height:500px;position:relative;overflow:hidden;border-radius:8px;background:rgba(0,0,0,0.2)}
+#graph-container svg{width:100%;height:100%}
+
+/* Tags & Charts row */
+.half-row{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem}
+.tag-cloud{display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center}
+.tag-cloud .tag{
+  display:inline-block;padding:0.3rem 0.7rem;border-radius:20px;
+  background:rgba(122,162,247,0.1);border:1px solid rgba(122,162,247,0.15);
+  cursor:pointer;transition:all .2s;white-space:nowrap;
+}
+.tag-cloud .tag:hover{background:rgba(122,162,247,0.25);transform:scale(1.05)}
+#category-chart-wrap{position:relative;max-height:350px;display:flex;justify-content:center}
+
+/* Timeline */
+.timeline{position:relative;padding-left:2rem}
+.timeline::before{content:'';position:absolute;left:8px;top:0;bottom:0;width:2px;background:var(--bg3)}
+.timeline-item{position:relative;padding-bottom:1.5rem}
+.timeline-dot{
+  position:absolute;left:-2rem;top:4px;width:12px;height:12px;
+  border-radius:50%;background:var(--blue);border:2px solid var(--bg);
+  box-shadow:0 0 8px rgba(122,162,247,0.4);
+}
+.timeline-date{font-size:0.75rem;color:var(--comment)}
+.timeline-title{font-size:0.95rem;color:var(--fg)}
+
+/* Recent table */
+.recent-table{width:100%;border-collapse:collapse;font-size:0.85rem}
+.recent-table th{text-align:left;color:var(--comment);font-weight:500;padding:0.5rem;border-bottom:1px solid var(--bg3)}
+.recent-table td{padding:0.5rem;border-bottom:1px solid rgba(65,72,104,0.3)}
+.recent-table tr:hover{background:rgba(122,162,247,0.05)}
+
+/* Error */
+.error-msg{
+  background:rgba(247,118,142,0.1);border:1px solid rgba(247,118,142,0.3);
+  border-radius:12px;padding:2rem;text-align:center;color:var(--red);
+  display:none;margin:2rem auto;max-width:600px;
+}
+
+/* Responsive */
+@media(max-width:900px){
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .half-row{grid-template-columns:1fr}
+  #graph-container{height:350px}
+}
+@media(max-width:500px){
+  .stats-row{grid-template-columns:1fr}
+  .header{padding:0.8rem 1rem}
+  .main{padding:1rem}
+  .stat-card .value{font-size:1.5rem}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <h1>📊 知识库可视化仪表板</h1>
+    <nav>
+      <a href="/index.html">🏠 知识库首页</a>
+      <a href="/graph.html">🕸️ 知识图谱</a>
+    </nav>
+  </div>
+</div>
+
+<div class="main">
+  <div class="error-msg" id="error">⚠️ 数据加载失败，请检查 API 服务是否正常运行。</div>
+
+  <div class="stats-row" id="stats-row">
+    <div class="stat-card"><div class="label">总笔记数</div><div class="value" id="v-notes">--</div></div>
+    <div class="stat-card"><div class="label">总标签数</div><div class="value" id="v-tags">--</div></div>
+    <div class="stat-card"><div class="label">总分类数</div><div class="value" id="v-cats">--</div></div>
+    <div class="stat-card"><div class="label">总大小</div><div class="value" id="v-size">--</div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">🧠 知识图谱</div>
+    <div id="graph-container"></div>
+  </div>
+
+  <div class="half-row">
+    <div class="section">
+      <div class="section-title">🏷️ 标签云</div>
+      <div class="tag-cloud" id="tag-cloud"></div>
+    </div>
+    <div class="section">
+      <div class="section-title">📂 分类分布</div>
+      <div id="category-chart-wrap"><canvas id="category-chart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">📅 创建时间线</div>
+    <div class="timeline" id="timeline"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">📝 最近活动</div>
+    <table class="recent-table">
+      <thead><tr><th>标题</th><th>路径</th><th>修改时间</th><th>大小</th></tr></thead>
+      <tbody id="recent-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const CAT_COLORS = {ai:'#7aa2f7',hermes:'#9ece6a',github:'#e0af68',tool:'#bb9af7',spring:'#f7768e',pkm:'#ff9e64',other:'#565f89'};
+
+function getColor(cat){return CAT_COLORS[(cat||'other').toLowerCase()]||CAT_COLORS.other}
+function formatSize(bytes){
+  if(bytes>=1048576)return(bytes/1048576).toFixed(1)+' MB';
+  if(bytes>=1024)return(bytes/1024).toFixed(1)+' KB';
+  return bytes+' B';
+}
+function showError(){document.getElementById('error').style.display='block'}
+
+async function fetchJSON(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status);return r.json()}
+
+function renderGraph(data){
+  const container=document.getElementById('graph-container');
+  const w=container.clientWidth,h=container.clientHeight;
+  if(!data.nodes||!data.nodes.length){container.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#565f89">暂无图谱数据</div>';return}
+  const svg=d3.select(container).append('svg').attr('viewBox',[0,0,w,h]);
+  const nodeMap=new Map(data.nodes.map(d=>[d.id,d]));
+  const nodes=data.nodes.map(d=>({...d}));
+  const links=data.links.filter(l=>nodeMap.has(l.source)&&nodeMap.has(l.target)).map(d=>({...d}));
+
+  const sim=d3.forceSimulation(nodes)
+    .force('link',d3.forceLink(links).id(d=>d.id).distance(80))
+    .force('charge',d3.forceManyBody().strength(-200))
+    .force('center',d3.forceCenter(w/2,h/2))
+    .force('collision',d3.forceCollide(20));
+
+  const link=svg.append('g').selectAll('line').data(links).join('line')
+    .attr('stroke','#565f89').attr('stroke-opacity',0.4).attr('stroke-width',1);
+
+  const node=svg.append('g').selectAll('g').data(nodes).join('g')
+    .call(d3.drag().on('start',(e,d)=>{if(!e.active)sim.alphaTarget(0.3).restart();d.fx=d.x;d.fy=d.y})
+      .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y})
+      .on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=null;d.fy=null}));
+
+  node.append('circle').attr('r',6).attr('fill',d=>getColor(d.category))
+    .attr('stroke','#1a1b26').attr('stroke-width',1.5)
+    .style('cursor','pointer');
+
+  node.append('text').text(d=>d.label).attr('x',10).attr('y',4)
+    .attr('fill','#a9b1d6').attr('font-size','10px').style('pointer-events','none');
+
+  node.on('click',(e,d)=>{
+    if(d.path) window.open('/api/notes/'+encodeURIComponent(d.path),'_blank');
+  });
+  node.append('title').text(d=>d.label);
+
+  sim.on('tick',()=>{
+    link.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y)
+        .attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+    node.attr('transform',d=>`translate(${d.x},${d.y})`);
+  });
+}
+
+function renderTagCloud(tags){
+  const el=document.getElementById('tag-cloud');
+  if(!tags.length){el.innerHTML='<span style="color:#565f89">暂无标签</span>';return}
+  const max=Math.max(...tags.map(t=>t.count));
+  tags.sort((a,b)=>b.count-a.count).forEach(t=>{
+    const span=document.createElement('span');
+    span.className='tag';
+    const ratio=t.count/max;
+    const size=0.7+ratio*1;
+    span.style.fontSize=size+'rem';
+    span.style.opacity=0.5+ratio*0.5;
+    span.textContent=`${t.tag} (${t.count})`;
+    el.appendChild(span);
+  });
+}
+
+function renderCategoryChart(categories){
+  const labels=Object.keys(categories);
+  const values=Object.values(categories);
+  const colors=labels.map(l=>getColor(l));
+  new Chart(document.getElementById('category-chart'),{
+    type:'doughnut',
+    data:{labels,datasets:[{data:values,backgroundColor:colors,borderColor:'#1a1b26',borderWidth:2}]},
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      plugins:{
+        legend:{position:'bottom',labels:{color:'#a9b1d6',padding:12,font:{size:11}}},
+        tooltip:{backgroundColor:'#24283b',titleColor:'#c0caf5',bodyColor:'#a9b1d6',borderColor:'#414868',borderWidth:1}
+      }
+    }
+  });
+}
+
+function renderTimeline(timeline){
+  const el=document.getElementById('timeline');
+  if(!timeline.length){el.innerHTML='<span style="color:#565f89">暂无时间线数据</span>';return}
+  timeline.sort((a,b)=>new Date(b.created)-new Date(a.created)).slice(0,50).forEach(item=>{
+    const div=document.createElement('div');
+    div.className='timeline-item';
+    const d=new Date(item.created);
+    const dateStr=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    div.innerHTML=`<div class="timeline-dot"></div><div class="timeline-date">${dateStr}</div><div class="timeline-title">${item.title||item.path}</div>`;
+    el.appendChild(div);
+  });
+}
+
+function renderRecent(notes){
+  const tbody=document.getElementById('recent-body');
+  if(!notes.length){tbody.innerHTML='<tr><td colspan="4" style="color:#565f89">暂无最近活动</td></tr>';return}
+  notes.forEach(n=>{
+    const tr=document.createElement('tr');
+    const d=new Date(n.modified * 1000);
+    const dateStr=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    tr.innerHTML=`<td>${n.title||'-'}</td><td style="color:#565f89;font-size:0.8rem">${n.path}</td><td>${dateStr}</td><td>${formatSize(n.size||0)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+async function init(){
+  try{
+    const[stats,tags,timeline,graph]=await Promise.all([
+      fetchJSON('/api/stats'),fetchJSON('/api/tags'),fetchJSON('/api/timeline'),fetchJSON('/api/graph')
+    ]);
+
+    document.getElementById('v-notes').textContent=stats.total_notes||0;
+    document.getElementById('v-tags').textContent=stats.tags_count||0;
+    const cats=stats.categories||{};
+    document.getElementById('v-cats').textContent=Object.keys(cats).length;
+    document.getElementById('v-size').textContent=formatSize(stats.total_size||0);
+
+    renderGraph(graph);
+    renderTagCloud(tags.tags||[]);
+    renderCategoryChart(cats);
+    renderTimeline(timeline.timeline||[]);
+    renderRecent(stats.recent_notes||[]);
+  }catch(e){
+    console.error(e);
+    showError();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
